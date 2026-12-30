@@ -8,6 +8,7 @@
 
   const DEFAULT_STATE = {
     lang: 'tw', // 'tw' | 'cn'
+    theme: 'auto', // 'auto' | 'light' | 'dark'
     autoHint: true,
     autoRemoveWrong: true,
     lessonsRead: [], // ['L1', ...]
@@ -116,6 +117,49 @@
     toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
   }
 
+  // =========================================================
+  // 主題（深色 / 淺色 / 跟隨系統）
+  // =========================================================
+  function getResolvedTheme() {
+    if (state.theme === 'dark') return 'dark';
+    if (state.theme === 'light') return 'light';
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function applyTheme() {
+    const resolved = getResolvedTheme();
+    document.documentElement.setAttribute('data-theme', resolved);
+
+    const meta = document.getElementById('metaThemeColor');
+    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#111827' : '#ffffff');
+
+    const btnTheme = document.getElementById('btnTheme');
+    if (btnTheme) {
+      btnTheme.textContent = resolved === 'dark' ? '☀️' : '🌙';
+      btnTheme.title = t(resolved === 'dark' ? '切換淺色模式' : '切換深色模式');
+    }
+
+    document.querySelectorAll('#themeSegmented .seg-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.themeOpt === state.theme);
+    });
+  }
+
+  function toggleThemeQuick() {
+    const resolved = getResolvedTheme();
+    state.theme = resolved === 'dark' ? 'light' : 'dark';
+    saveState();
+    applyTheme();
+    showToast(state.theme === 'dark' ? '已切換為深色模式' : '已切換為淺色模式');
+  }
+
+  function setThemePref(pref) {
+    state.theme = pref;
+    saveState();
+    applyTheme();
+    const label = pref === 'auto' ? '已切換為跟隨系統外觀' : pref === 'dark' ? '已切換為深色模式' : '已切換為淺色模式';
+    showToast(label);
+  }
+
   function applyStaticLang() {
     document.querySelectorAll('[data-t]').forEach((el) => {
       el.textContent = t(el.getAttribute('data-t'));
@@ -127,6 +171,7 @@
       modalLangBtn.textContent = state.lang === 'tw' ? '目前：繁體中文' : '当前：简体中文';
     }
     document.title = t('科目一零基礎備考系統 | 162/163 號令新規');
+    applyTheme();
   }
 
   // =========================================================
@@ -352,7 +397,6 @@
     const lesson = DATA.LESSONS[idx];
     const isRead = state.lessonsRead.includes(lesson.id);
 
-    // 對應刷題分類
     const catMap = { L1: 'rules', L2: 'points', L3: 'speed', L4: 'signs', L5: 'license', L6: 'safety' };
     const linkedCat = catMap[lesson.id] || 'all';
 
@@ -880,7 +924,6 @@
   }
 
   function renderExam(root) {
-    // 尚未開始模擬考
     if (!examState.active) {
       root.innerHTML = `
         <div class="card">
@@ -914,7 +957,6 @@
       return;
     }
 
-    // 已交卷：顯示成績與錯題解析
     if (examState.finished) {
       const total = examState.list.length;
       const correct = examState.list.filter((q) => examState.answers[q.id] === q.ans).length;
@@ -972,7 +1014,6 @@
       return;
     }
 
-    // 測驗進行中
     const list = examState.list;
     const q = list[examState.idx];
     const answeredCount = Object.keys(examState.answers).length;
@@ -1201,9 +1242,23 @@
 
   function init() {
     document.getElementById('brandHome').onclick = () => switchView('roadmap');
+    document.getElementById('btnTheme').onclick = toggleThemeQuick;
     document.getElementById('btnLang').onclick = toggleLang;
     document.getElementById('modalLangBtn').onclick = toggleLang;
     document.getElementById('btnSettings').onclick = openSettings;
+
+    document.querySelectorAll('#themeSegmented .seg-btn').forEach((btn) => {
+      btn.onclick = () => setThemePref(btn.dataset.themeOpt);
+    });
+
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const onSchemeChange = () => {
+        if (state.theme === 'auto') applyTheme();
+      };
+      if (mq.addEventListener) mq.addEventListener('change', onSchemeChange);
+      else if (mq.addListener) mq.addListener(onSchemeChange);
+    }
 
     document.querySelectorAll('[data-close-modal]').forEach((el) => {
       el.onclick = closeSettings;
@@ -1290,6 +1345,7 @@
       }
     });
 
+    applyTheme();
     render();
   }
 
