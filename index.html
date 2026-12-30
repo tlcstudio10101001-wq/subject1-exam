@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>科目一零基礎備考系統 | 162/163 號令新規</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand" id="brandHome" role="button" tabindex="0">
+          <div class="brand-mark">科1</div>
+          <div class="brand-text">
+            <div class="brand-title" data-t="科目一零基礎通關系統">科目一零基礎通關系統</div>
+            <div class="brand-sub" data-t="現行 162/163 號令新規 · 90 分及格">現行 162/163 號令新規 · 90 分及格</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="btnLang" class="btn btn-outline btn-sm" title="切換繁體/簡體中文">繁 / 简</button>
+          <button id="btnSettings" class="btn btn-outline btn-sm" title="備份與設定">⚙️</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Desktop / Mobile Navigation -->
+    <nav class="nav-bar" aria-label="主導覽">
+      <div class="nav-inner" id="mainNav">
+        <button class="nav-item active" data-view="roadmap">
+          <span class="nav-ico">🧭</span>
+          <span class="nav-lbl" data-t="新手路線">新手路線</span>
+        </button>
+        <button class="nav-item" data-view="lessons">
+          <span class="nav-ico">📖</span>
+          <span class="nav-lbl" data-t="零基礎課堂">零基礎課堂</span>
+        </button>
+        <button class="nav-item" data-view="cards">
+          <span class="nav-ico">🚦</span>
+          <span class="nav-lbl" data-t="認圖翻牌">認圖翻牌</span>
+        </button>
+        <button class="nav-item" data-view="practice">
+          <span class="nav-ico">✏️</span>
+          <span class="nav-lbl" data-t="刷題練習">刷題練習</span>
+        </button>
+        <button class="nav-item" data-view="exam">
+          <span class="nav-ico">⏱️</span>
+          <span class="nav-lbl" data-t="模擬考">模擬考</span>
+        </button>
+        <button class="nav-item" data-view="notebook">
+          <span class="nav-ico">📌</span>
+          <span class="nav-lbl" data-t="錯題與寶典">錯題與寶典</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Dynamic Content -->
+    <main id="mainContent" class="main-content"></main>
+
+    <!-- Settings / Backup Modal -->
+    <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" data-close-modal></div>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 data-t="設定與學習進度備份">設定與學習進度備份</h3>
+          <button class="icon-btn" data-close-modal aria-label="關閉">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title" data-t="繁體 / 簡體顯示">繁體 / 簡體顯示</div>
+              <div class="setting-desc" data-t="考場為簡體介面，建議考前切換簡體適應用語">考場為簡體介面，建議考前切換簡體適應用語</div>
+            </div>
+            <button id="modalLangBtn" class="btn btn-outline btn-sm">目前：繁體中文</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title" data-t="新手提示預設展開">新手提示預設展開</div>
+              <div class="setting-desc" data-t="刷題前可先看白話口訣提示，零基礎更好上手">刷題前可先看白話口訣提示，零基礎更好上手</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleAutoHint" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title" data-t="答對自動移出錯題本">答對自動移出錯題本</div>
+              <div class="setting-desc" data-t="在錯題重練模式答對後自動清除該題">在錯題重練模式答對後自動清除該題</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleAutoRemoveWrong" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <hr class="divider" />
+          <div class="backup-block">
+            <div class="setting-title" data-t="跨裝置進度同步（JSON 備份）">跨裝置進度同步（JSON 備份）</div>
+            <div class="setting-desc" data-t="所有紀錄皆保存在本機瀏覽器，可隨時匯出備份或匯入至手機/電腦">所有紀錄皆保存在本機瀏覽器，可隨時匯出備份或匯入至手機/電腦</div>
+            <div class="btn-group mt-12">
+              <button id="btnExport" class="btn btn-primary btn-sm" data-t="匯出進度檔">匯出進度檔</button>
+              <label class="btn btn-outline btn-sm file-btn">
+                <span data-t="匯入進度檔">匯入進度檔</span>
+                <input type="file" id="inputImport" accept="application/json" hidden />
+              </label>
+              <button id="btnResetAll" class="btn btn-danger-outline btn-sm" data-t="重置所有紀錄">重置所有紀錄</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status"></div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
