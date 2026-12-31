@@ -6,6 +6,18 @@
   const DATA = window.EXAM_DATA;
   const STORAGE_KEY = 'subject1_zero_basics_v1';
 
+  // 補齊其餘 6 種交警手勢翻牌卡，讓「交警手勢」分類完整涵蓋全 8 種手勢
+  if (DATA && DATA.FLASHCARDS && !DATA.FLASHCARDS.some((c) => c.id === 'c36')) {
+    DATA.FLASHCARDS.push(
+      { id: 'c36', cat: '交警手勢', svg: 'police_straight', name: '交警手勢：直行信號', tip: '雙臂向兩側水平伸直、右臂屈肘擺動：兩臂攤平像一條直線＝請直行！' },
+      { id: 'c37', cat: '交警手勢', svg: 'police_left', name: '交警手勢：左轉彎信號', tip: '右臂向前平伸，左手在下方擺動：記住「左手下擺＝左轉彎」。' },
+      { id: 'c38', cat: '交警手勢', svg: 'police_left_wait', name: '交警手勢：左轉彎待轉', tip: '單獨左手向左下方斜伸並上下擺動：示意左轉車輛進入路口待轉區等候放行。' },
+      { id: 'c39', cat: '交警手勢', svg: 'police_right', name: '交警手勢：右轉彎信號', tip: '左臂向前平伸，右手在下方擺動：記住「右手下擺＝右轉彎」。' },
+      { id: 'c40', cat: '交警手勢', svg: 'police_lane', name: '交警手勢：變道信號', tip: '單獨右手向前平伸、掌心向左並橫向擺動：就像叫你往旁邊車道挪＝變道信號。' },
+      { id: 'c41', cat: '交警手勢', svg: 'police_slow', name: '交警手勢：減速慢行', tip: '單獨右手向右前方平伸、掌心向下上下壓動：掌心往下壓＝壓低車速（減速慢行）。' }
+    );
+  }
+
   const DEFAULT_STATE = {
     lang: 'tw', // 'tw' | 'cn'
     theme: 'auto', // 'auto' | 'light' | 'dark'
@@ -32,6 +44,7 @@
     cat: 'all',
     mode: 'quiz', // 'quiz' | 'memorize'
     source: 'all', // 'all' | 'wrong' | 'bookmark'
+    unansweredOnly: false,
     list: [],
     idx: 0,
     sessionAnswers: {}, // { [qId]: chosenIdx }
@@ -42,15 +55,13 @@
   let examState = {
     active: false,
     finished: false,
-    totalCount: 50,
-    pointsPerQ: 2,
+    totalCount: 100,
     durationSec: 45 * 60,
     remainingSec: 45 * 60,
     timerId: null,
     list: [],
     idx: 0,
-    answers: {},
-    reviewOnlyWrong: false
+    answers: {}
   };
 
   let notebookTab = 'wrong'; // 'wrong' | 'bookmark' | 'cheat'
@@ -218,29 +229,28 @@
     const passedExams = state.examHistory.filter((e) => e.passed).length;
 
     const step1Done = readLessons >= totalLessons;
-    const step2Done = masteredCards >= Math.min(12, totalCards);
-    const step3Done = answeredIds.length >= 40 && accuracy >= 80;
+    const step2Done = masteredCards >= Math.min(25, totalCards);
+    const step3Done = answeredIds.length >= Math.min(100, totalQ) && accuracy >= 85;
     const step4Done = passedExams >= 1;
 
     const stepsDoneCount = [step1Done, step2Done, step3Done, step4Done].filter(Boolean).length;
-    const overallPct = Math.round(
+    const overallPct = Math.min(100, Math.round(
       ((readLessons / totalLessons) * 25) +
       ((masteredCards / totalCards) * 20) +
       ((answeredIds.length / totalQ) * 35) +
       (step4Done ? 20 : 0)
-    );
+    ));
 
-    // 決定下一步推薦行動
     let nextActionText = '從第 1 課開始（零基礎必看）';
     let nextActionFn = () => switchView('lessons');
     if (step1Done && !step2Done) {
-      nextActionText = '前往認圖翻牌（認識標誌與儀表燈）';
+      nextActionText = '前往認圖翻牌（標誌、標線、儀表與交警手勢）';
       nextActionFn = () => switchView('cards');
     } else if (step1Done && step2Done && !step3Done) {
-      nextActionText = '開始帶提示刷題（或先開背題模式）';
+      nextActionText = '開始刷 155 題核心題庫（支援只練未做題）';
       nextActionFn = () => startPractice('all', 'all', 'quiz');
     } else if (step1Done && step2Done && step3Done) {
-      nextActionText = '進入全真模擬考，衝刺 90 分及格！';
+      nextActionText = '挑戰 1:1 全真 100 題模擬考！';
       nextActionFn = () => switchView('exam');
     }
 
@@ -250,7 +260,7 @@
           <div>
             <span class="badge badge-primary">${t('零基礎 4 階段通關計畫')}</span>
             <h1 class="section-title mt-8">${t('一竅不通也沒關係，跟著這 4 步就能過科目一')}</h1>
-            <p class="section-desc">${t('別一上來就盲目刷題！先花 15 分鐘把白話觀念與標誌看懂，再去刷題與模擬考，省時又不挫折。')}</p>
+            <p class="section-desc">${t('收錄')} ${totalLessons} ${t('堂白話課堂、')}${totalCards} ${t('組向量圖卡（含交警 8 手勢與標線）、')}${totalQ} ${t('題高頻核心題庫與 1:1 全真 100 題模擬考。')}</p>
           </div>
           <button id="btnStartRecommended" class="btn btn-primary btn-lg">${t(nextActionText)} →</button>
         </div>
@@ -273,12 +283,12 @@
           <div class="stat-sub">${t('已閱讀章節')}</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">${t('標誌與燈號')}</div>
+          <div class="stat-label">${t('標誌 / 手勢圖卡')}</div>
           <div class="stat-val">${masteredCards}/${totalCards}</div>
           <div class="stat-sub">${t('已掌握圖示')}</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">${t('題庫練習')}</div>
+          <div class="stat-label">${t('核心題庫練習')}</div>
           <div class="stat-val">${answeredIds.length}/${totalQ}</div>
           <div class="stat-sub">${t('正確率')} ${accuracy}%</div>
         </div>
@@ -293,7 +303,7 @@
         <div class="section-header">
           <div>
             <h2 class="section-title">${t('零基礎通關路線圖')}</h2>
-            <p class="section-desc">${t('依序完成以下 4 個步驟，上考場穩拿 90 分以上')}</p>
+            <p class="section-desc">${t('涵蓋兩岸差異、163 號令新規、英文縮寫、交警 8 手勢、罰款刑責全考點')}</p>
           </div>
         </div>
 
@@ -302,8 +312,8 @@
             <div class="step-left">
               <div class="step-num">${step1Done ? '✓' : '1'}</div>
               <div>
-                <div class="step-title">${t('第 1 步：讀完 6 堂白話課堂（約 15 分鐘）')}</div>
-                <div class="step-desc">${t('先搞懂兩岸交規差異、163 號令 12/9/6/3/1 扣分口訣、限速與禁考年限。')}</div>
+                <div class="step-title">${t('第 1 步：讀完')} ${totalLessons} ${t('堂白話課堂（約 25 分鐘）')}</div>
+                <div class="step-desc">${t('搞懂兩岸差異、163 號令扣分、限速口訣、英文縮寫、交警 8 手勢與罰款刑責。')}</div>
               </div>
             </div>
             <button class="btn ${step1Done ? 'btn-outline' : 'btn-primary'} btn-sm" data-goto="lessons">
@@ -315,8 +325,8 @@
             <div class="step-left">
               <div class="step-num">${step2Done ? '✓' : '2'}</div>
               <div>
-                <div class="step-title">${t('第 2 步：認圖翻牌，秒認常見標誌與儀表燈')}</div>
-                <div class="step-desc">${t('用翻牌記憶法區分「禁止駛入 vs 禁止通行」、「遠光 vs 近光」、「單斜 vs 打叉禁停」。')}</div>
+                <div class="step-title">${t('第 2 步：認圖翻牌，秒記')} ${totalCards} ${t('種標誌、標線、儀表與交警手勢')}</div>
+                <div class="step-desc">${t('包含潮汐車道、虛實線、前後除霧、胎壓/水溫燈與全部 8 種交警指揮手勢。')}</div>
               </div>
             </div>
             <button class="btn ${step2Done ? 'btn-outline' : 'btn-soft'} btn-sm" data-goto="cards">
@@ -328,8 +338,8 @@
             <div class="step-left">
               <div class="step-num">${step3Done ? '✓' : '3'}</div>
               <div>
-                <div class="step-title">${t('第 3 步：開「新手提示」或「背題模式」刷完題庫')}</div>
-                <div class="step-desc">${t('不會猜沒關係！可切換「背題模式」直接看答案與口訣，或開啟新手提示邊想邊練。')}</div>
+                <div class="step-title">${t('第 3 步：開「新手提示」或「背題模式」刷完')} ${totalQ} ${t('題核心題庫')}</div>
+                <div class="step-desc">${t('涵蓋 9 大必考分類，可一鍵勾選「只練未做題」，效率刷遍每一個考點。')}</div>
               </div>
             </div>
             <div class="btn-group">
@@ -342,8 +352,8 @@
             <div class="step-left">
               <div class="step-num">${step4Done ? '✓' : '4'}</div>
               <div>
-                <div class="step-title">${t('第 4 步：實戰全真模擬考（目標連續 90 分以上）')}</div>
-                <div class="step-desc">${t('考前請按右上角切到「簡體中文」，適應大陸考場介面並把錯題本清零！')}</div>
+                <div class="step-title">${t('第 4 步：實戰 1:1 全真 100 題模擬考（目標 90 分以上）')}</div>
+                <div class="step-desc">${t('100 題限時 45 分鐘、每題 1 分！考前切「簡體中文」適應考場介面。')}</div>
               </div>
             </div>
             <button class="btn ${step4Done ? 'btn-success' : 'btn-primary'} btn-sm" data-goto="exam">
@@ -397,7 +407,10 @@
     const lesson = DATA.LESSONS[idx];
     const isRead = state.lessonsRead.includes(lesson.id);
 
-    const catMap = { L1: 'rules', L2: 'points', L3: 'speed', L4: 'signs', L5: 'license', L6: 'safety' };
+    const catMap = {
+      L1: 'rules', L2: 'points', L3: 'speed', L4: 'signs',
+      L5: 'license', L6: 'safety', L7: 'abbr', L8: 'police', L9: 'penalty'
+    };
     const linkedCat = catMap[lesson.id] || 'all';
 
     root.innerHTML = `
@@ -481,7 +494,7 @@
         render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
-        showToast('恭喜讀完 6 堂必修課！接著練習認圖翻牌');
+        showToast(`恭喜讀完 ${DATA.LESSONS.length} 堂必修課！接著練習認圖翻牌`);
         switchView('cards');
       }
     };
@@ -491,7 +504,7 @@
   // 3. 認圖翻牌 (Flashcards)
   // =========================================================
   function renderCards(root) {
-    const cats = ['all', '禁令標誌', '警告標誌', '限速與指示', '儀表板燈號'];
+    const cats = ['all', '禁令標誌', '警告標誌', '限速與指示', '地面標線', '儀表板燈號', '交警手勢'];
     const filtered = DATA.FLASHCARDS.filter((c) => {
       if (cardFilter === 'all') return true;
       if (cardFilter === '限速與指示') return c.cat === '限速標誌' || c.cat === '指示標誌';
@@ -506,16 +519,19 @@
       <div class="card">
         <div class="section-header">
           <div>
-            <h2 class="section-title">${t('標誌與儀表燈・翻牌速記')}</h2>
+            <h2 class="section-title">${t('標誌、標線、儀表與交警手勢・翻牌速記')}</h2>
             <p class="section-desc">${t('先看圖猜名稱，再點擊卡片翻開答案！已掌握')} ${state.cardsMastered.length}/${DATA.FLASHCARDS.length} ${t('張')}</p>
           </div>
-          <button id="btnPracticeSigns" class="btn btn-soft btn-sm">${t('直接刷標誌考題')} →</button>
+          <div class="btn-group">
+            <button id="btnPracticeSigns" class="btn btn-soft btn-sm">${t('刷標誌標線題')}</button>
+            <button id="btnPracticePolice" class="btn btn-outline btn-sm">${t('刷交警手勢題')}</button>
+          </div>
         </div>
 
         <div class="filter-bar">
           ${cats.map((c) => `
             <button class="chip ${cardFilter === c ? 'active' : ''}" data-cf="${c}">
-              ${c === 'all' ? t('全部') : t(c)}
+              ${c === 'all' ? `${t('全部')} (${DATA.FLASHCARDS.length})` : t(c)}
             </button>
           `).join('')}
         </div>
@@ -588,6 +604,7 @@
     };
 
     document.getElementById('btnPracticeSigns').onclick = () => startPractice('signs', 'all', 'quiz');
+    document.getElementById('btnPracticePolice').onclick = () => startPractice('police', 'all', 'quiz');
   }
 
   // =========================================================
@@ -597,6 +614,7 @@
     practiceState.cat = cat;
     practiceState.source = source;
     practiceState.mode = mode;
+    practiceState.unansweredOnly = false;
     practiceState.sessionAnswers = {};
     practiceState.showHint = state.autoHint;
     rebuildPracticeList(false);
@@ -612,13 +630,21 @@
     } else if (practiceState.cat !== 'all') {
       list = list.filter((q) => q.cat === practiceState.cat);
     }
+    if (practiceState.source === 'all' && practiceState.unansweredOnly) {
+      list = list.filter((q) => !state.answered[q.id]);
+    }
     if (doShuffle) list = shuffle(list);
     practiceState.list = list;
     practiceState.idx = 0;
   }
 
+  function getCategoryCount(catId) {
+    if (catId === 'all') return DATA.QUESTIONS.length;
+    return DATA.QUESTIONS.filter((q) => q.cat === catId).length;
+  }
+
   function renderPractice(root) {
-    if (practiceState.list.length === 0 && practiceState.source === 'all') {
+    if (practiceState.list.length === 0 && practiceState.source === 'all' && !practiceState.unansweredOnly) {
       rebuildPracticeList(false);
     }
 
@@ -626,13 +652,14 @@
     const isMemorize = practiceState.mode === 'memorize';
     const sourceBadge =
       practiceState.source === 'wrong' ? '錯題重練專場' :
-      practiceState.source === 'bookmark' ? '收藏題專場' : '全題庫分類練習';
+      practiceState.source === 'bookmark' ? '收藏題專場' :
+      practiceState.unansweredOnly ? '未做新題專場' : '全題庫分類練習';
 
     if (list.length === 0) {
       root.innerHTML = `
         <div class="card text-center">
           <h2 class="section-title">${t(sourceBadge)}</h2>
-          <p class="text-muted mt-12">${t('目前沒有符合條件的題目！太棒了，或者切換回全部題庫繼續練習。')}</p>
+          <p class="text-muted mt-12">${t('目前沒有符合條件的題目！太棒了，你可以取消篩選或切回全部題庫繼續複習。')}</p>
           <button id="btnBackAllQ" class="btn btn-primary mt-16">${t('練習全部題庫')}</button>
         </div>
       `;
@@ -653,8 +680,12 @@
         <div class="q-toolbar">
           <div class="btn-group">
             <button id="btnModeQuiz" class="btn btn-sm ${!isMemorize ? 'btn-primary' : 'btn-outline'}">${t('✏️ 答題模式')}</button>
-            <button id="btnModeMem" class="btn btn-sm ${isMemorize ? 'btn-primary' : 'btn-outline'}">${t('👀 背題模式（直接看答案）')}</button>
-            ${practiceState.source !== 'all' ? `<button id="btnExitSpecial" class="btn btn-sm btn-soft">${t('切回全題庫')}</button>` : ''}
+            <button id="btnModeMem" class="btn btn-sm ${isMemorize ? 'btn-primary' : 'btn-outline'}">${t('👀 背題模式')}</button>
+            ${practiceState.source === 'all' ? `
+              <button id="btnToggleUnanswered" class="btn btn-sm ${practiceState.unansweredOnly ? 'btn-soft' : 'btn-outline'}">
+                ${practiceState.unansweredOnly ? '✓ ' + t('僅未做題') : t('篩選未做題')}
+              </button>
+            ` : `<button id="btnExitSpecial" class="btn btn-sm btn-soft">${t('切回全題庫')}</button>`}
           </div>
           <div class="btn-group">
             <button id="btnShuffleQ" class="btn btn-outline btn-sm">🔀 ${t('隨機打亂')}</button>
@@ -666,7 +697,7 @@
           <div class="filter-bar">
             ${DATA.CATEGORIES.map((c) => `
               <button class="chip ${practiceState.cat === c.id ? 'active' : ''}" data-pcat="${c.id}">
-                ${t(c.name)}
+                ${t(c.name)} (${getCategoryCount(c.id)})
               </button>
             `).join('')}
           </div>
@@ -676,6 +707,7 @@
           <div class="btn-group">
             <span class="badge badge-primary">${q.type === 'tf' ? t('判斷題') : t('單選題')}</span>
             <span class="badge">${t('第')} ${practiceState.idx + 1} / ${list.length} ${t('題')}</span>
+            ${state.answered[q.id] ? `<span class="badge ${state.answered[q.id].correct ? 'badge-success' : 'badge-danger'}">${state.answered[q.id].correct ? t('曾答對') : t('曾答錯')}</span>` : ''}
           </div>
           <div class="btn-group">
             ${!isMemorize && !isAnswered ? `
@@ -753,6 +785,17 @@
     // Bindings
     document.getElementById('btnModeQuiz').onclick = () => { practiceState.mode = 'quiz'; render(); };
     document.getElementById('btnModeMem').onclick = () => { practiceState.mode = 'memorize'; render(); };
+
+    const toggleUnans = document.getElementById('btnToggleUnanswered');
+    if (toggleUnans) {
+      toggleUnans.onclick = () => {
+        practiceState.unansweredOnly = !practiceState.unansweredOnly;
+        practiceState.sessionAnswers = {};
+        rebuildPracticeList(false);
+        render();
+      };
+    }
+
     const exitBtn = document.getElementById('btnExitSpecial');
     if (exitBtn) exitBtn.onclick = () => startPractice('all', 'all', practiceState.mode);
 
@@ -844,25 +887,23 @@
   }
 
   // =========================================================
-  // 5. 全真模擬考 (Exam)
+  // 5. 全真模擬考 (Exam) - 支援 100 題官方 1:1 / 50 題 / 25 題
   // =========================================================
   function startMockExam(count) {
     stopExamTimer();
     const picked = shuffle(DATA.QUESTIONS).slice(0, Math.min(count, DATA.QUESTIONS.length));
-    const durationSec = count === 50 ? 45 * 60 : 20 * 60;
+    const durationSec = count >= 100 ? 45 * 60 : count >= 50 ? 25 * 60 : 15 * 60;
 
     examState = {
       active: true,
       finished: false,
       totalCount: picked.length,
-      pointsPerQ: Math.round(100 / picked.length),
       durationSec,
       remainingSec: durationSec,
       timerId: null,
       list: picked,
       idx: 0,
-      answers: {},
-      reviewOnlyWrong: false
+      answers: {}
     };
 
     examState.timerId = setInterval(() => {
@@ -931,27 +972,34 @@
             <div>
               <span class="badge badge-primary">${t('全真考場模擬')}</span>
               <h2 class="section-title mt-8">${t('準備好驗收成果了嗎？90 分及格！')}</h2>
-              <p class="section-desc">${t('模擬真實考場倒計時與無提示作答。建議考前點擊右上角切換「簡體中文」，提前適應真實上機介面。')}</p>
+              <p class="section-desc">${t('從')} ${DATA.QUESTIONS.length} ${t('題高頻核心庫隨機抽題組卷。建議考前切到右上角「簡體中文」，提前適應真實上機介面。')}</p>
             </div>
           </div>
 
-          <div class="grid-2 mt-12">
+          <div class="grid-3 mt-12">
+            <div class="card" style="box-shadow:none;border-color:var(--primary-border);">
+              <span class="badge badge-primary">${t('官方 1:1 規格')}</span>
+              <h3 class="mt-8">${t('全真模擬考（100 題）')}</h3>
+              <p class="text-muted mt-8">${t('與真實考場完全相同：100 題、限時 45 分鐘、每題 1 分、90 分及格（最多錯 10 題）。')}</p>
+              <button id="btnStart100" class="btn btn-primary mt-16" style="width:100%;">${t('開始 100 題全真模擬')}</button>
+            </div>
             <div class="card" style="box-shadow:none;">
-              <span class="badge badge-primary">${t('推薦實戰')}</span>
+              <span class="badge">${t('進階演練')}</span>
               <h3 class="mt-8">${t('標準模擬考（50 題）')}</h3>
-              <p class="text-muted mt-8">${t('限時 45 分鐘，每題 2 分，滿分 100 分，90 分及格（最多錯 5 題）。')}</p>
-              <button id="btnStart50" class="btn btn-primary mt-16" style="width:100%;">${t('開始 50 題標準模擬')}</button>
+              <p class="text-muted mt-8">${t('限時 25 分鐘，每題 2 分，滿分 100 分，90 分及格（最多錯 5 題）。')}</p>
+              <button id="btnStart50" class="btn btn-soft mt-16" style="width:100%;">${t('開始 50 題標準模擬')}</button>
             </div>
             <div class="card" style="box-shadow:none;">
               <span class="badge">${t('碎片時間')}</span>
               <h3 class="mt-8">${t('快速自測（25 題）')}</h3>
-              <p class="text-muted mt-8">${t('限時 20 分鐘，每題 4 分，滿分 100 分，適合通勤快速檢測掌握度。')}</p>
+              <p class="text-muted mt-8">${t('限時 15 分鐘，每題 4 分，滿分 100 分，適合通勤快速檢測掌握度。')}</p>
               <button id="btnStart25" class="btn btn-outline mt-16" style="width:100%;">${t('開始 25 題快速模擬')}</button>
             </div>
           </div>
         </div>
         ${state.examHistory.length > 0 ? renderRecentExamsCard() : ''}
       `;
+      document.getElementById('btnStart100').onclick = () => startMockExam(100);
       document.getElementById('btnStart50').onclick = () => startMockExam(50);
       document.getElementById('btnStart25').onclick = () => startMockExam(25);
       return;
@@ -1279,7 +1327,6 @@
       saveState();
     };
 
-    // 匯出進度
     document.getElementById('btnExport').onclick = () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1291,7 +1338,6 @@
       showToast('已匯出學習進度 JSON 檔');
     };
 
-    // 匯入進度
     document.getElementById('inputImport').onchange = (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1312,7 +1358,6 @@
       e.target.value = '';
     };
 
-    // 重置所有紀錄
     document.getElementById('btnResetAll').onclick = () => {
       if (window.confirm(t('確定要清除所有學習進度、錯題本與模擬考紀錄嗎？此操作無法復原。'))) {
         state = clone(DEFAULT_STATE);
@@ -1323,7 +1368,6 @@
       }
     };
 
-    // 鍵盤快捷鍵（刷題與模擬考）
     document.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (currentView === 'practice' && practiceState.list.length > 0) {
